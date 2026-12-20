@@ -41,12 +41,14 @@ jobs:
           APP_SECRET: ${{ secrets.APP_SECRET }}
           OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
           FROM_EMAIL: ${{ secrets.FROM_EMAIL }}
+          WEATHER_URL: ${{ secrets.WEATHER_URL }}
         run: |
           php -r '
             $c = [
               "app_secret" => (string) getenv("APP_SECRET"),
               "owner_email" => (string) getenv("OWNER_EMAIL"),
               "from_email" => (string) getenv("FROM_EMAIL"),
+              "weather_url" => (string) getenv("WEATHER_URL"),
               "site_url" => "https://justinnn.dev",
               "allowed_origins" => ["https://justinnn.dev", "https://www.justinnn.dev"],
             ];

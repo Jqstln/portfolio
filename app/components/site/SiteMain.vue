@@ -2,7 +2,7 @@
 // The portfolio behind the door. Server-rendered, so it also works for search engines and without the game.
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { EXPERIENCE, LINKS, PROJECTS, TOOLS } from "~/game/content";
-import { room, ui } from "~/game/store";
+import { loadTemp, room, ui } from "~/game/store";
 
 const top = ref<HTMLElement | null>(null);
 const fabOn = ref(false);
@@ -19,6 +19,7 @@ onMounted(() => {
 	});
 	if (top.value) io.observe(top.value);
 	grain();
+	loadTemp();
 });
 onBeforeUnmount(() => io?.disconnect());
 
@@ -87,7 +88,7 @@ function copy() {
 				<p class="mut">these days i build web apps, discord bots and anything else that scratches an itch. i care about code that's actually readable, and interfaces that don't make people squint.</p>
 				<div class="status">
 					<span><i class="dot" />open to freelance &amp; full-time</span>
-					<span>the netherlands · {{ ui.clock }} local</span>
+					<span>rotterdam, netherlands · {{ ui.clock }} local<template v-if="ui.temp !== null"> · {{ ui.temp }}°C</template></span>
 				</div>
 			</section>
 

@@ -20,6 +20,7 @@ return [
 	'allowed_origins' => ['https://justinnn.dev', 'https://www.justinnn.dev'],
 
 	// optional:
+	// 'weather_url' => 'https://...', // json with data.temp_c, for the temperature next to the clock on the site
 	// 'ip_header' => 'HTTP_CF_CONNECTING_IP', // only when the site sits behind cloudflare's proxy
 	// 'data_dir' => '/home/you/portfolio-data', // where the sqlite database lives
 	// 'mail_envelope' => true, // pass "-f from_email" to sendmail, if your host needs that

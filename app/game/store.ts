@@ -43,6 +43,8 @@ export const ui = reactive({
 	toastOn: false,
 	sound: false,
 	globalPets: null as number | null,
+	/** degrees celsius around rotterdam, for the hello line on the site */
+	temp: null as number | null,
 	guestbook: null as Entry[] | null,
 	mine: null as Entry | null,
 	rm: false,
@@ -299,6 +301,17 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
 	if (!res.ok)
 		throw new ApiError(data?.error || "something went wrong.", res.status);
 	return data as T;
+}
+/* the temperature for the hello line: once per visit, the php side keeps it for 10 minutes */
+let tempAsked = false;
+export async function loadTemp() {
+	if (tempAsked) return;
+	tempAsked = true;
+	try {
+		ui.temp = (await api<{ temp: number | null }>("weather.php")).temp;
+	} catch {
+		ui.temp = import.meta.dev ? 8 : null;
+	}
 }
 /* lucky's global pet counter: batched, so one visitor makes a few requests at most */
 let pending = 0;
