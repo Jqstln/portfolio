@@ -1,0 +1,17 @@
+# The api: only the endpoint scripts are meant to be reached.
+Options -Indexes
+
+<IfModule mod_headers.c>
+	Header always set X-Content-Type-Options "nosniff"
+</IfModule>
+
+# never hand out data files, logs or notes, whatever folder they end up in
+<FilesMatch "\.(sqlite|sqlite3|db|sql|log|bak|json|md|txt|ini|sh)$">
+	<IfModule mod_authz_core.c>
+		Require all denied
+	</IfModule>
+	<IfModule !mod_authz_core.c>
+		Order allow,deny
+		Deny from all
+	</IfModule>
+</FilesMatch>

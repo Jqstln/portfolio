@@ -14,4 +14,10 @@ logs
 .env.*
 !.env.example
 bun.lock
-worker/.wrangler
+
+# api secrets + data: written on the server / by the deploy, never committed
+public/api/_private/*
+!public/api/_private/.htaccess
+!public/api/_private/config.sample.php
+portfolio-config.php
+*.sqlite

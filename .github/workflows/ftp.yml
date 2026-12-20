@@ -27,17 +27,42 @@ jobs:
             grep -q "XSSI_PATCH" "$FILE" || sed -i "s/JSON.parse(await r.text())/JSON.parse((await r.text()).replace(/^\\)\\]\\}'\\\\n?/, '')) \/* XSSI_PATCH *\//" "$FILE" || true
           fi
 
+      - name: Lint php
+        run: find public/api -name '*.php' -print0 | xargs -0 -n1 php -l
+
       - name: Generate Nuxt site
         run: bun run build
-        env:
-          NUXT_PUBLIC_TURNSTILE_SITEKEY: ${{ secrets.TURNSTILE_SITEKEY }}
-          NUXT_PUBLIC_WORKER_URL: ${{ secrets.WORKER_URL }}
 
-      - name: Inject mailer secret
+      # The api reads its secrets from this file. It only ever exists on the server
+      # (in a folder .htaccess blocks), never in git.
+      - name: Write api config
+        if: ${{ github.ref == 'refs/heads/main' }}
         env:
-          MAILER_SECRET: ${{ secrets.MAILER_SECRET }}
+          APP_SECRET: ${{ secrets.APP_SECRET }}
+          OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
+          FROM_EMAIL: ${{ secrets.FROM_EMAIL }}
         run: |
-          sed -i "s/MAILER_SECRET_PLACEHOLDER/${MAILER_SECRET}/g" .output/public/mailer.php
+          php -r '
+            $c = [
+              "app_secret" => (string) getenv("APP_SECRET"),
+              "owner_email" => (string) getenv("OWNER_EMAIL"),
+              "from_email" => (string) getenv("FROM_EMAIL"),
+              "site_url" => "https://justinnn.dev",
+              "allowed_origins" => ["https://justinnn.dev", "https://www.justinnn.dev"],
+            ];
+            $missing = [];
+            foreach (["app_secret", "owner_email", "from_email"] as $k) {
+              if ($c[$k] === "") $missing[] = $k;
+            }
+            if ($c["app_secret"] !== "" && strlen($c["app_secret"]) < 32) $missing[] = "app_secret (32+ characters)";
+            if ($missing) {
+              echo "::warning::api not configured, missing secrets: " . implode(", ", $missing) . PHP_EOL;
+              exit(0);
+            }
+            file_put_contents(".output/public/api/_private/config.php", "<?php\nreturn " . var_export($c, true) . ";\n");
+            echo "api config written" . PHP_EOL;
+          '
+          if [ -f .output/public/api/_private/config.php ]; then php -l .output/public/api/_private/config.php; fi
 
       - name: Deploy via FTP
         if: ${{ github.ref == 'refs/heads/main' }}

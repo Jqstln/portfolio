@@ -1,18 +1,20 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
-import tailwindcss from "@tailwindcss/vite";
 import { definePerson } from "nuxt-schema-org/schema";
 
+// Runs before the first paint: when the visitor lands in the room (not on the site after a
+// refresh, or via an old /#section link), keep the site hidden until the game is ready,
+// so it does not flash by. Gives up after 4s.
+const ROOM_BOOT = `(function(){var h=location.hash.slice(1),v;try{v=sessionStorage.getItem("view")}catch(e){}if((h&&h!=="room")||v==="site")return;var d=document.documentElement;d.classList.add("room-boot");setTimeout(function(){d.classList.remove("room-boot")},4000)})()`;
+
 export default defineNuxtConfig({
-	runtimeConfig: {
-		public: {
-			turnstileSitekey: "",
-			workerUrl: "",
-		},
-	},
 	compatibilityDate: "2025-07-15",
 	devtools: { enabled: true },
-	ogImage: { zeroRuntime: true },
 	ssr: true,
+	modules: ["@nuxt/fonts", "@nuxtjs/seo"],
+	css: ["~/assets/css/main.css"],
+	ogImage: { zeroRuntime: true },
+	// og: tags are enough; X reads those too (twitter:card is deprecated in unhead)
+	seo: { automaticTwitterTags: false },
 	nitro: {
 		prerender: {
 			autoSubfolderIndex: false,
@@ -20,28 +22,33 @@ export default defineNuxtConfig({
 			routes: ["/", "/sitemap.xml", "/robots.txt"],
 		},
 	},
-	css: ["~/assets/css/main.css"],
-	vite: { 
-		plugins: [tailwindcss()],
+	vite: {
 		optimizeDeps: {
-			include: [
-				'@vue/devtools-core',
-				'@vue/devtools-kit'
-			]
-		} 
+			include: ["@vue/devtools-core", "@vue/devtools-kit"],
+		},
 	},
-	modules: ["@nuxt/fonts", "@nuxt/icon", "@nuxt/image", "@nuxtjs/seo"],
 	fonts: {
+		defaults: { weights: [400], styles: ["normal"], subsets: ["latin"] },
+		// global: the css reaches these through custom properties, which the scanner can't follow
 		families: [
-			{ name: "Inter", weights: [400, 500, 600, 700, 800], display: 'swap' },
-			{ name: "JetBrains Mono", weights: [400, 500], display: 'swap' },
+			{
+				name: "Bricolage Grotesque",
+				weights: ["500 800"],
+				global: true,
+				providerOptions: {
+					google: { experimental: { variableAxis: { opsz: [["12", "96"]] } } },
+				},
+			},
+			{ name: "Geist", weights: [400, 500, 600], global: true },
+			{ name: "Geist Mono", weights: [400, 500], global: true },
+			{ name: "Pixelify Sans", weights: [400, 500, 600], global: true },
 		],
 	},
 	site: {
 		url: "https://justinnn.dev",
 		name: "Justinnn",
 		description:
-			"Self-taught web developer from the Netherlands. I build web apps, Discord bots, and anything else that scratches an itch.",
+			"Self-taught web developer & designer from the Netherlands. Walk around my room, pet my cat Lucky, or go straight to my work.",
 		defaultLocale: "en",
 		trailingSlash: false,
 		indexable: true,
@@ -75,15 +82,14 @@ export default defineNuxtConfig({
 	},
 	app: {
 		head: {
+			htmlAttrs: { lang: "en" },
 			link: [
-				{ rel: "preconnect", href: "https://challenges.cloudflare.com" },
 				{
 					rel: "icon",
 					type: "image/png",
 					sizes: "96x96",
 					href: "/favicon-96x96.png",
 				},
-				{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
 				{ rel: "shortcut icon", href: "/favicon.ico" },
 				{
 					rel: "apple-touch-icon",
@@ -91,19 +97,18 @@ export default defineNuxtConfig({
 					href: "/apple-touch-icon.png",
 				},
 				{ rel: "manifest", href: "/site.webmanifest" },
-				{ rel: "preconnect", href: "https://challenges.cloudflare.com" },
-        		{ rel: "dns-prefetch", href: "https://challenges.cloudflare.com" },
 			],
 			script: [
 				{
-					src: "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit",
-					async: 'true',
-					defer: true,
+					key: "room-boot",
+					innerHTML: ROOM_BOOT,
+					tagPosition: "head",
+					tagPriority: "critical",
 				},
 			],
 			meta: [
 				{ name: "apple-mobile-web-app-title", content: "Justinnn" },
-				{ name: "theme-color", content: "#0D1117" },
+				{ name: "theme-color", content: "#15130f" },
 			],
 		},
 	},
