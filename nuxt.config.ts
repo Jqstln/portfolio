@@ -11,7 +11,7 @@ export default defineNuxtConfig({
 	devtools: { enabled: true },
 	ssr: true,
 	modules: ["@nuxt/fonts", "@nuxtjs/seo", "@unocss/nuxt"],
-	css: ["~/assets/css/main.css"],
+	css: ["~/assets/css/base.css"],
 	ogImage: { zeroRuntime: true },
 	// og: tags are enough; X reads those too (twitter:card is deprecated in unhead)
 	seo: { automaticTwitterTags: false },

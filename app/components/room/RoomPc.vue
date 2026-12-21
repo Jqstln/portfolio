@@ -25,6 +25,13 @@ const term = ref("");
 const cmd = ref("");
 let opener: HTMLElement | null = null;
 
+// the parts every window shares
+const h = "m-0 font-px font-semibold text-[26px] short:text-[22px] leading-[1.1]";
+const meta = "mt-1.5 mb-0 text-[15px] text-[#a9a191]";
+const para = "mt-3 mb-0";
+const acts = "flex flex-wrap gap-y-2.5 gap-x-[18px] mt-[18px] short:mt-2.5";
+const act = "px pix-btn pt-[9px] px-3 pb-2.5 touch:py-3.5 text-[16px] hover:[--f:#f3ecdf] hover:text-[#1b1712]";
+
 onMounted(() => desk.value?.querySelector<HTMLButtonElement>(".ico")?.focus({ preventScroll: true }));
 
 function open(k: string, e: Event) {
@@ -88,77 +95,95 @@ function run() {
 </script>
 
 <template>
-	<div class="os" role="dialog" aria-modal="true" aria-label="Justin's computer">
-		<div ref="desk" class="osd">
-			<PixelCanvas class="mark" kind="luckyface" :w="16" :h="14" aria-hidden="true" />
-			<button v-for="ic in icons" :key="ic.k" type="button" class="ico" @click="open(ic.k, $event)">
-				<PixelCanvas :kind="ic.icon" :color="ic.color" :w="14" :h="14" aria-hidden="true" />
-				<span>{{ ic.label }}</span>
+	<div
+		class="absolute inset-0 z-6 flex flex-col bg-[#121a44] [background-image:linear-gradient(rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.035)_1px,transparent_1px)] [background-size:24px_24px] text-[#e8ebff] font-px font-normal text-[16px] leading-[1.45]"
+		role="dialog" aria-modal="true" aria-label="Justin's computer">
+		<div
+			ref="desk"
+			class="relative flex-1 overflow-auto grid grid-cols-[repeat(auto-fill,118px)] auto-rows-min [align-content:start] gap-3 p-7 lt-md:grid-cols-[repeat(auto-fill,112px)] lt-md:gap-1.5 lt-md:p-4 short:py-3.5 short:px-5"
+		>
+			<PixelCanvas class="absolute right-6 bottom-3 w-[clamp(120px,18vw,220px)] h-auto opacity-[0.09] [image-rendering:pixelated] pointer-events-none" kind="luckyface" :w="16" :h="14" aria-hidden="true" />
+			<!-- .ico: the desktop focuses the first icon when it opens -->
+			<button
+				v-for="ic in icons"
+				:key="ic.k"
+				type="button"
+				class="ico group flex flex-col items-center gap-2 py-2.5 px-1 [border:0] [background:none] text-inherit font-px font-normal text-[15px] lt-md:text-[12px] leading-[1.45] text-center cursor-pointer focus-visible:[outline:none]"
+				@click="open(ic.k, $event)"
+			>
+				<PixelCanvas class="w-[52px] h-[52px] lt-md:w-11 lt-md:h-11 [image-rendering:pixelated]" :kind="ic.icon" :color="ic.color" :w="14" :h="14" aria-hidden="true" />
+				<span class="max-w-full py-px px-1 lt-md:px-0.5 [overflow-wrap:anywhere] group-hover:bg-acc group-hover:text-[#1b1712] group-focus-visible:bg-acc group-focus-visible:text-[#1b1712]">{{ ic.label }}</span>
 			</button>
 		</div>
-		<div v-if="ui.win" class="win px">
-			<div class="wt">
+		<div
+			v-if="ui.win"
+			class="px absolute left-1/2 top-[calc(50%-24px)] z-2 flex flex-col w-[min(580px,calc(100%-40px))] max-h-[calc(100%-128px)] [transform:translate(-50%,-50%)] text-[#f3ecdf] lt-md:max-h-[calc(100%-96px)] short:top-[calc(50%-26px)] short:max-h-[calc(100%-72px)]"
+		>
+			<div class="flex items-center justify-between gap-2 py-1.5 pr-1.5 pl-3 bg-acc text-[#1b1712] font-semibold">
 				<span>{{ title }}</span>
-				<button ref="closeBtn" class="wx" type="button" aria-label="Close window" @click="ui.win = null">x</button>
+				<button ref="closeBtn" class="w-9 h-8 touch:w-11 touch:h-10 [border:0] bg-[#1b1712] text-acc font-px font-semibold text-[17px] leading-[normal] cursor-pointer" type="button" aria-label="Close window" @click="ui.win = null">x</button>
 			</div>
-			<div class="wb">
+			<div class="overflow-auto pt-[18px] px-5 pb-5 short:pt-3 short:px-4 short:pb-3.5">
 				<template v-if="proj">
-					<h3>{{ proj.name }}</h3>
-					<p class="meta">{{ proj.url ? host(proj.url) : "personal project" }}</p>
-					<p>{{ proj.desc }}</p>
-					<div class="chips"><span v-for="s in proj.stack" :key="s">{{ s }}</span></div>
-					<div class="acts">
-						<a v-if="proj.url" class="go px" :href="proj.url" target="_blank" rel="noopener">visit site ↗</a>
-						<button class="alt px" type="button" @click="toSite('work')">all my work →</button>
+					<h3 :class="h">{{ proj.name }}</h3>
+					<p :class="meta">{{ proj.url ? host(proj.url) : "personal project" }}</p>
+					<p :class="para">{{ proj.desc }}</p>
+					<div class="flex flex-wrap gap-2 mt-3.5"><span v-for="s in proj.stack" :key="s" class="py-0.5 px-2 bg-[#2e281f] text-[#e2d8c6] text-[14px]">{{ s }}</span></div>
+					<div :class="acts">
+						<a v-if="proj.url" :class="[act, 'pix-go']" :href="proj.url" target="_blank" rel="noopener">visit site ↗</a>
+						<button :class="[act, 'pix-alt']" type="button" @click="toSite('work')">all my work →</button>
 					</div>
 				</template>
 				<template v-else-if="ui.win === 'readme'">
-					<h3>hey, i'm justin.</h3>
-					<p>self-taught developer &amp; designer from the netherlands. i build web apps, discord bots and anything else that scratches an itch.</p>
-					<p>i care about code that's actually readable, and interfaces that don't make people squint.</p>
-					<div class="acts"><button class="go px" type="button" @click="toSite('story')">read my story →</button></div>
+					<h3 :class="h">hey, i'm justin.</h3>
+					<p :class="para">self-taught developer &amp; designer from the netherlands. i build web apps, discord bots and anything else that scratches an itch.</p>
+					<p :class="para">i care about code that's actually readable, and interfaces that don't make people squint.</p>
+					<div :class="acts"><button :class="[act, 'pix-go']" type="button" @click="toSite('story')">read my story →</button></div>
 				</template>
 				<template v-else-if="ui.win === 'mail'">
-					<h3>the inbox is open.</h3>
-					<p>got a project, a question, or just want to say hey? i read every message.</p>
-					<div class="acts">
-						<a class="go px" :href="`mailto:${LINKS.email}`">{{ LINKS.email }}</a>
-						<button class="alt px" type="button" @click="copy">{{ copied }}</button>
-						<button class="alt px" type="button" @click="toSite('hi')">write me a message →</button>
+					<h3 :class="h">the inbox is open.</h3>
+					<p :class="para">got a project, a question, or just want to say hey? i read every message.</p>
+					<div :class="acts">
+						<a :class="[act, 'pix-go']" :href="`mailto:${LINKS.email}`">{{ LINKS.email }}</a>
+						<button :class="[act, 'pix-alt']" type="button" @click="copy">{{ copied }}</button>
+						<button :class="[act, 'pix-alt']" type="button" @click="toSite('hi')">write me a message →</button>
 					</div>
-					<div class="acts">
-						<a class="alt px" :href="LINKS.github" target="_blank" rel="noopener">github ↗</a>
-						<a class="alt px" :href="LINKS.linkedin" target="_blank" rel="noopener">linkedin ↗</a>
-						<a class="alt px" :href="LINKS.x" target="_blank" rel="noopener">x ↗</a>
+					<div :class="acts">
+						<a :class="[act, 'pix-alt']" :href="LINKS.github" target="_blank" rel="noopener">github ↗</a>
+						<a :class="[act, 'pix-alt']" :href="LINKS.linkedin" target="_blank" rel="noopener">linkedin ↗</a>
+						<a :class="[act, 'pix-alt']" :href="LINKS.x" target="_blank" rel="noopener">x ↗</a>
 					</div>
 				</template>
 				<template v-else-if="ui.win === 'term'">
-					<pre ref="termEl" class="term">{{ term }}</pre>
-					<label class="tline">
+					<pre ref="termEl" class="m-0 h-[min(260px,40vh)] overflow-auto py-2.5 px-3 bg-[#0a0d1f] text-[#9ff0c0] font-px font-normal text-[15px] leading-[1.45] whitespace-pre-wrap">{{ term }}</pre>
+					<label class="flex gap-2 items-center mt-2.5 py-2 px-3 bg-[#0a0d1f] text-[#9ff0c0] cursor-text">
 						<span aria-hidden="true">$</span>
-						<input ref="termIn" v-model="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Terminal command" @keydown.enter.prevent="run" />
+						<input
+							ref="termIn"
+							v-model="cmd"
+							class="flex-1 [border:0] [background:none] [outline:none] focus-visible:[outline:none] text-[#e8ffef] font-px font-normal text-[15px] touch:text-[16px] leading-[normal]" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Terminal command" @keydown.enter.prevent="run" />
 					</label>
 				</template>
 				<template v-else-if="ui.win === 'trash'">
-					<h3>portfolio_v1.zip</h3>
-					<p class="meta">deleted · 2026</p>
-					<p>the dark navy and cyan glow era. we don't talk about it.</p>
-					<div class="acts"><button class="alt px" type="button" @click="nope = true">{{ nope ? "nope." : "restore" }}</button></div>
+					<h3 :class="h">portfolio_v1.zip</h3>
+					<p :class="meta">deleted · 2026</p>
+					<p :class="para">the dark navy and cyan glow era. we don't talk about it.</p>
+					<div :class="acts"><button :class="[act, 'pix-alt']" type="button" @click="nope = true">{{ nope ? "nope." : "restore" }}</button></div>
 				</template>
 				<template v-else-if="ui.win === 'about'">
-					<h3>this pc</h3>
-					<p class="meta">built by me, decorated by lucky</p>
-					<p>· red fans (+10 fps, trust me)<br />· two monitors: one for code, one for "research"<br />· one cat. not included. ok, included.</p>
+					<h3 :class="h">this pc</h3>
+					<p :class="meta">built by me, decorated by lucky</p>
+					<p :class="para">· red fans (+10 fps, trust me)<br />· two monitors: one for code, one for "research"<br />· one cat. not included. ok, included.</p>
 				</template>
 			</div>
 		</div>
-		<div class="task">
-			<button class="start" type="button" @click="open('about', $event)">
-				<PixelCanvas kind="luckyface" :w="16" :h="14" aria-hidden="true" />start
+		<div class="flex items-center gap-3 min-h-[50px] py-1.5 px-2.5 bg-[#0a0f2a] [border-top:3px_solid_#27317a] text-[15px]">
+			<button class="flex items-center gap-2 min-h-[38px] touch:min-h-11 py-0 pr-3 pl-2 [border:0] bg-acc text-[#1b1712] font-px font-semibold text-[15px] leading-none cursor-pointer" type="button" @click="open('about', $event)">
+				<PixelCanvas class="w-6 h-[21px] [image-rendering:pixelated]" kind="luckyface" :w="16" :h="14" aria-hidden="true" />start
 			</button>
-			<span class="sp" />
+			<span class="flex-1" />
 			<span>{{ ui.clock }}</span>
-			<button class="leave" type="button" @click="room.closePc()">leave pc</button>
+			<button class="min-h-[38px] touch:min-h-11 py-0 px-3 [border:0] bg-[#27317a] text-[#e8ebff] font-px font-medium text-[15px] leading-none cursor-pointer hover:bg-acc hover:text-[#1b1712]" type="button" @click="room.closePc()">leave pc</button>
 		</div>
 	</div>
 </template>

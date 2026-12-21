@@ -76,7 +76,8 @@ function copy() {
 </script>
 
 <template>
-	<div id="site" class="site relative">
+	<div id="site" class="relative [.room-boot_&]:invisible [&.fadein]:animate-fi motion-reduce:[&.fadein]:animate-none">
+		<!-- the engine adds .fadein when you walk through the door; .room-boot hides the site until the room has loaded -->
 		<header ref="top" class="col flex justify-between items-center gap-4 pt-5">
 			<button class="flex items-center gap-3 min-h-11 p-0 bg-transparent [border:0] text-mut font-mono text-[13px] leading-[normal] cursor-pointer hover:text-acc" type="button" @click="room.showRoom()">
 				<PixelCanvas class="w-[18px] h-[26px] flex-none [image-rendering:pixelated]" kind="door" :w="9" :h="13" aria-hidden="true" /><span>back to my room</span>
