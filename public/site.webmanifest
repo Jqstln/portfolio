@@ -1,6 +1,9 @@
 {
+  "id": "/",
   "name": "Justinnn",
   "short_name": "Justinnn",
+  "start_url": "/",
+  "scope": "/",
   "icons": [
     {
       "src": "/web-app-manifest-192x192.png",
@@ -15,7 +18,7 @@
       "purpose": "maskable"
     }
   ],
-  "theme_color": "#ffffff",
-  "background_color": "#ffffff",
+  "theme_color": "#15130f",
+  "background_color": "#15130f",
   "display": "standalone"
 }

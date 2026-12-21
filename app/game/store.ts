@@ -47,6 +47,12 @@ export const ui = reactive({
 	globalPets: null as number | null,
 	/** degrees celsius around rotterdam, for the hello line on the site */
 	temp: null as number | null,
+	/** it rains around rotterdam right now: the window in the room shows it */
+	rain: false,
+	/** the sticker sheet (all achievements) is open */
+	stickers: false,
+	/** lucky walked through the door with you and sits at the bottom of the site */
+	luckyOut: false,
 	guestbook: null as Entry[] | null,
 	mine: null as Entry | null,
 	rm: false,
@@ -240,13 +246,14 @@ function nextToast() {
 		toastTimer = window.setTimeout(nextToast, 450);
 	}, 2600);
 }
+/** every star found: lucky wears a crown from then on */
+export const allStars = () => ui.got.length >= ACHIEVEMENTS.length;
 export function showAchievements() {
-	say([
-		{
-			w: "",
-			t: `achievements: ${ui.got.length} of ${ACHIEVEMENTS.length}\n${ACHIEVEMENTS.map((a) => (ui.got.includes(a[0]) ? `★ ${a[1]}` : "☆ ???")).join("  ·  ")}`,
-		},
-	]);
+	ui.stickers = true;
+}
+export function closeStickers() {
+	ui.stickers = false;
+	room.focus();
 }
 
 /* ---------- user text: no control characters, no invisible bidi tricks ---------- */
@@ -310,9 +317,12 @@ export async function loadTemp() {
 	if (tempAsked) return;
 	tempAsked = true;
 	try {
-		ui.temp = (await api<{ temp: number | null }>("weather.php")).temp;
+		const w = await api<{ temp: number | null; rain?: boolean }>("weather.php");
+		ui.temp = w.temp;
+		ui.rain = !!w.rain;
 	} catch {
 		ui.temp = import.meta.dev ? 8 : null;
+		ui.rain = import.meta.dev;
 	}
 }
 /* lucky's global pet counter: batched, so one visitor makes a few requests at most */

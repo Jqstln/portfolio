@@ -2,7 +2,7 @@
 // The portfolio behind the door. Server-rendered, so it also works for search engines and without the game.
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { EXPERIENCE, LINKS, type Project, PROJECTS, TOOLS } from "~/game/content";
-import { loadTemp, room, ui } from "~/game/store";
+import { allStars, loadTemp, room, ui } from "~/game/store";
 
 const top = ref<HTMLElement | null>(null);
 const fabOn = ref(false);
@@ -220,7 +220,12 @@ function copy() {
 
 			<footer class="mt-6 pt-6 pb-10 lt-md:pb-24 [border-top:1px_solid_var(--line)] flex flex-wrap justify-between gap-3 font-mono text-[13px] leading-[normal] text-mut">
 				<span>designed &amp; built by me, somewhere in the netherlands.</span>
-				<a href="#hello" class="py-1 hover:text-acc touch:py-3" @click="go">back to top ↑</a>
+				<span class="flex flex-wrap items-center gap-x-5 gap-y-2">
+					<span v-if="ui.luckyOut" class="flex items-center gap-2"
+						><PixelCanvas class="w-[28px] h-[20px] [image-rendering:pixelated]" :kind="allStars() ? 'luckyking' : 'luckywalk'" :w="14" :h="10" aria-hidden="true" />lucky came too</span
+					>
+					<a href="#hello" class="py-1 hover:text-acc touch:py-3" @click="go">back to top ↑</a>
+				</span>
 			</footer>
 		</main>
 	</div>

@@ -136,14 +136,7 @@ export function paintRoom() {
 		oval(b, 135, 12, 4, 3, "#6aa05a");
 		oval(b, 140, 15, 3, 2, "#3d6a3a");
 		R(b, 143, 16, 2, 6, "#4a7d45");
-		/* the minecraft fox */
-		R(b, 151, 18, 7, 6, "#e07a35");
-		R(b, 156, 15, 5, 5, "#e07a35");
-		R(b, 156, 18, 2, 2, "#f2ede4");
-		R(b, 159, 16, 1, 1, "#141419");
-		R(b, 156, 14, 1, 1, "#c4612a");
-		R(b, 160, 14, 1, 1, "#c4612a");
-		R(b, 152, 22, 5, 2, "#f2ede4");
+		/* (the minecraft fox is drawn by the engine: lucky knocks it off sometimes) */
 		/* trailing plant + crate */
 		R(b, 165, 18, 8, 6, "#2a2a2e");
 		oval(b, 169, 16, 5, 2, "#5f8f6a");
@@ -205,6 +198,20 @@ export function paintRoom() {
 		R(b, 191, 27, 1, 4, "#efeae0");
 		R(b, 187, 28, 1, 1, "#efeae0");
 		R(b, 192, 27, 1, 1, "#efeae0");
+
+		/* cork board: the engine sticks a sticker on it for every star */
+		R(b, 210, 11, 31, 24, "#6b4a2a");
+		R(b, 211, 12, 29, 22, "#b48a5a");
+		for (let i = 0; i < 40; i++)
+			R(
+				b,
+				211 + Math.floor(rnd() * 29),
+				12 + Math.floor(rnd() * 22),
+				1,
+				1,
+				rnd() < 0.5 ? "#a37a4c" : "#c29a68",
+			);
+		R(b, 210, 35, 31, 1, "rgba(0,0,0,.2)");
 
 		/* light switch, door, coat rack */
 		R(b, 246, 31, 5, 6, "#e9e7e2");

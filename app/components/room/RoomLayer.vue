@@ -3,7 +3,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { ACHIEVEMENTS } from "~/game/content";
 import { createRoom } from "~/game/engine";
-import { loadPets, room, showAchievements, toggleSound, ui } from "~/game/store";
+import { loadPets, loadTemp, room, showAchievements, toggleSound, ui } from "~/game/store";
 
 const rootEl = ref<HTMLElement | null>(null);
 const cv = ref<HTMLCanvasElement | null>(null);
@@ -31,6 +31,7 @@ onMounted(() => {
 	offNav = router.afterEach(() => game?.afterNav());
 	document.documentElement.classList.remove("room-boot");
 	loadPets();
+	loadTemp();
 });
 onBeforeUnmount(() => {
 	mq?.removeEventListener?.("change", onMotion);
@@ -60,7 +61,7 @@ onBeforeUnmount(() => {
 			<span class="dot" />justin's room<span class="max-[420px]:hidden"> · {{ ui.clock }}</span>
 		</div>
 		<button class="hud top-3.5 right-3.5 min-h-11 cursor-pointer hover:border-acc hover:text-acc" :class="hudOff" type="button" @click="room.enterSite(undefined, true)">skip to my site →</button>
-		<div class="hud bottom-3.5 right-3.5 flex gap-1.5 p-1" :class="[hudOff, (ui.dialog || ui.gb) && off]">
+		<div class="hud bottom-3.5 right-3.5 flex gap-1.5 p-1" :class="[hudOff, (ui.dialog || ui.gb || ui.stickers) && off]">
 			<button :class="hudBtn" type="button" @click="showAchievements">★ {{ ui.got.length }}/{{ ACHIEVEMENTS.length }}</button>
 			<button :class="hudBtn" type="button" :aria-pressed="ui.sound" @click="toggleSound">sound: {{ ui.sound ? "on" : "off" }}</button>
 		</div>
@@ -83,6 +84,7 @@ onBeforeUnmount(() => {
 		/>
 		<RoomTextbox />
 		<RoomGuestbook v-if="ui.gb" />
+		<RoomStickers v-if="ui.stickers" />
 		<Transition enter-active-class="[transition:opacity_0.22s] motion-reduce:[transition:none]" leave-active-class="[transition:opacity_0.22s] motion-reduce:[transition:none]" enter-from-class="opacity-0" leave-to-class="opacity-0">
 			<RoomPc v-if="ui.pc" />
 		</Transition>

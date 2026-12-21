@@ -300,6 +300,16 @@ export function paint(
 	} else if (kind === "lucky") {
 		R(c, 0, 0, 16, 16, "#3a3f4a");
 		spr(c, CAT_FACE, CP, 0, 3);
+	} else if (kind === "luckywalk" || kind === "luckyking") {
+		R(c, 0, 0, 14, 10, "#3a3f4a");
+		spr(c, CAT_WALK[0]!, CP, 1, 3);
+		if (kind === "luckyking") {
+			R(c, 9, 1, 5, 2, "#f2c94c");
+			R(c, 9, 0, 1, 1, "#f2c94c");
+			R(c, 11, 0, 1, 1, "#f2c94c");
+			R(c, 13, 0, 1, 1, "#f2c94c");
+			R(c, 11, 1, 1, 1, "#e05a5a");
+		}
 	} else if (kind === "luckyface") {
 		spr(c, CAT_FACE, CP, 0, 1);
 	} else if (kind === "avatar") {

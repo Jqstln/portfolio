@@ -4,7 +4,7 @@
 	"private": true,
 	"scripts": {
 		"dev": "nuxt dev",
-		"build": "nuxt generate",
+		"build": "nuxt generate && node scripts/headers.mjs",
 		"start": "nuxt start",
 		"lint": "biome lint --no-errors-on-unmatched",
 		"lint:fix": "biome lint --write app/ --no-errors-on-unmatched",

@@ -1,5 +1,5 @@
 // The room: a small top-down game drawn on a 320x192 canvas.
-import { LINES } from "./content";
+import { ACHIEVEMENTS, LINES, PROJECTS } from "./content";
 import {
 	BODY,
 	CAT_PEEK,
@@ -20,16 +20,19 @@ import { H, paintRoom, W } from "./room-art";
 import {
 	ach,
 	addPet,
+	allStars,
 	beep,
 	choosing,
 	closeDialog,
 	closeGuestbook,
+	closeStickers,
 	advance as dialogNext,
 	loadGuestbook,
 	OK,
 	purr,
 	room,
 	say,
+	showAchievements,
 	tone,
 	typeStep,
 	ui,
@@ -42,6 +45,8 @@ interface Thing {
 	r?: Rect;
 	stand?: Pt;
 	cat?: boolean;
+	/** only there some of the time (the fox, once it fell) */
+	when?: () => boolean;
 	act: () => void;
 }
 interface Part {
@@ -70,17 +75,37 @@ const SOLIDS: Rect[] = [
 	{ x: 13, y: 62, w: 8, h: 36 },
 	{ x: 13, y: 106, w: 94, h: 74 },
 	{ x: 221, y: 168, w: 82, h: 14 },
+	{ x: 207, y: 52, w: 12, h: 6 },
+	{ x: 239, y: 115, w: 13, h: 5 },
 ];
 const SPOT: Record<string, Pt> = {
 	bed: [72, 140],
 	chair: [120, 74],
 	rug: [168, 128],
+	desk: [117, 47],
+	bowl: [233, 120],
 };
 const APPROACH: Record<string, Pt> = {
 	bed: [114, 140],
 	chair: [120, 82],
 	rug: [168, 128],
+	desk: [117, 66],
+	bowl: [233, 120],
 };
+/** where lucky can sleep: the approach spot is a jump away from it */
+const PERCH = ["bed", "chair", "desk"];
+/** zoomies: open floor lucky races across */
+const ZOOM: Pt[] = [
+	[150, 70],
+	[292, 92],
+	[200, 166],
+	[118, 160],
+	[262, 112],
+	[160, 100],
+	[60, 86],
+];
+const OUTLINE = { k: "#a3abbf", g: "#a3abbf", w: "#a3abbf", e: "#a3abbf", n: "#a3abbf" };
+const STICKER = ["#f0b46a", "#7fd1a8", "#8fb3ff", "#ff7f8e", "#d6dcff", "#f6d48e"];
 const LEDS = [
 	"236,240,255",
 	"255,190,120",
@@ -188,10 +213,11 @@ export function createRoom(el: RoomEls) {
 	const clockTimer = window.setInterval(clock, 15000);
 
 	const p = { x: 200, y: 112, dir: "d" as "u" | "d" | "l" | "r", walk: 0 };
+	const night0 = hour >= 21 || hour < 6;
 	const cat = {
-		x: 72,
-		y: 140,
-		mode: "bed",
+		x: night0 ? SPOT.desk![0] : 72,
+		y: night0 ? SPOT.desk![1] : 140,
+		mode: night0 ? "desk" : "bed",
 		to: "",
 		tx: 0,
 		ty: 0,
@@ -229,29 +255,41 @@ export function createRoom(el: RoomEls) {
 	let shownLabel = "";
 	let kbuf: string[] = [];
 	let tbuf = "";
+	/* the minecraft fox: 0 on the shelf, up to 1 while it falls, 1 on the desk */
+	let fox = 0;
+	let foxFalling = false;
+	let knockIn = 35 + Math.random() * 40;
+	let shelfT = 0;
+	let zoomIn = 50 + Math.random() * 50;
+	let zoomPath: Pt[] = [];
+	let bowlFull = false;
+	let eatT = 0;
+	let afterEat: "rug" | "follow" = "rug";
+	let luckyAsked = false;
+	let luckyComes = false;
 	const ledSeen = new Set([0]);
 	const seen = new Set<string>();
 	const clearKeys = () => {
 		keys.u = keys.d = keys.l = keys.r = false;
 	};
-	const busy = () => !!ui.dialog || ui.pc || pcOn || ui.gb;
+	const busy = () => !!ui.dialog || ui.pc || pcOn || ui.gb || ui.stickers;
 
 	/* ---------- lucky ---------- */
 	function catRect(): Rect {
 		if (cat.mode === "chair") return { x: 110, y: 40, w: 20, h: 34 };
-		if (cat.mode === "bed" || cat.mode === "rug")
-			return { x: cat.x - 8, y: cat.y - 7, w: 16, h: 10 };
+		if (lying()) return { x: cat.x - 8, y: cat.y - 7, w: 16, h: 10 };
 		return { x: cat.x - 7, y: cat.y - 9, w: 14, h: 10 };
 	}
+	const lying = () =>
+		cat.mode === "bed" || cat.mode === "rug" || cat.mode === "desk";
 	const catHead = (): Pt =>
 		cat.mode === "chair"
 			? [120, 40]
-			: cat.mode === "bed" || cat.mode === "rug"
+			: lying()
 				? [cat.x, cat.y - 7]
 				: [cat.x, cat.y - 10];
 	function catGo(s: string) {
-		if (cat.mode === "bed" || cat.mode === "chair")
-			[cat.x, cat.y] = APPROACH[cat.mode]!;
+		if (PERCH.includes(cat.mode)) [cat.x, cat.y] = APPROACH[cat.mode]!;
 		cat.mode = "walk";
 		cat.to = s;
 		[cat.tx, cat.ty] = APPROACH[s]!;
@@ -334,6 +372,7 @@ export function createRoom(el: RoomEls) {
 			[
 				`it is ${clock()} here in the netherlands.`,
 				mood,
+				...(ui.rain ? ["and it is raining in rotterdam right now. very dutch."] : []),
 				"and that radiator? in winter it belongs to lucky.",
 			],
 			[
@@ -391,6 +430,26 @@ export function createRoom(el: RoomEls) {
 		);
 	}
 	function usePc() {
+		if (cat.mode === "desk") {
+			say(
+				[
+					{ w: "lucky", t: "zzz..." },
+					"lucky is asleep on my keyboard. guess the pc is closed for tonight.",
+				],
+				[
+					{ l: "pet lucky", f: petLucky },
+					{
+						l: "move lucky gently",
+						f: () => {
+							catGo("bed");
+							openPc();
+						},
+					},
+					{ l: "let lucky sleep" },
+				],
+			);
+			return;
+		}
 		if (cat.mode === "chair") {
 			say(
 				[{ w: "lucky", t: "..." }, "lucky is in my chair. again."],
@@ -418,6 +477,29 @@ export function createRoom(el: RoomEls) {
 	const things: Thing[] = [
 		{ label: "pet lucky", cat: true, act: petLucky },
 		door,
+		{
+			label: "minecraft fox",
+			r: { x: 149, y: 36, w: 14, h: 12 },
+			stand: [156, 66],
+			when: () => fox >= 1,
+			act: () =>
+				say(LINES.shelfFox, [
+					{
+						l: "put it back",
+						f: () => {
+							fox = 0;
+							tone("click");
+						},
+					},
+					OK,
+				]),
+		},
+		{
+			label: "mug",
+			r: { x: 70, y: 36, w: 9, h: 10 },
+			stand: [75, 66],
+			act: () => say(sky() === 0 ? LINES.mugNight : LINES.mugDay),
+		},
 		{
 			label: "use pc",
 			r: { x: 76, y: 17, w: 87, h: 33 },
@@ -474,6 +556,39 @@ export function createRoom(el: RoomEls) {
 			act: () => say(LINES.coat),
 		},
 		{
+			label: "sticker board",
+			r: { x: 210, y: 11, w: 31, h: 24 },
+			stand: [228, 58],
+			act: () =>
+				say(LINES.board, [{ l: "look at the stickers", f: showAchievements }, OK]),
+		},
+		{
+			label: "bin",
+			r: { x: 206, y: 42, w: 13, h: 16 },
+			stand: [212, 64],
+			act: () => {
+				ach("dig");
+				const gone = PROJECTS.filter((x) => x.ended).map((x) => x.name);
+				say(
+					[
+						LINES.trash[0]!,
+						...(gone.length ? [`crumpled up in here: ${gone.join(", ")}.`] : []),
+						...LINES.trash.slice(1),
+					],
+					[toSite("work", "see what is still online →"), OK],
+				);
+			},
+		},
+		{
+			label: "lucky's bowl",
+			r: { x: 237, y: 111, w: 16, h: 10 },
+			stand: [245, 108],
+			act: () =>
+				bowlFull
+					? say(LINES.bowlFull)
+					: say(LINES.bowl, [{ l: "fill it", f: fillBowl }, OK]),
+		},
+		{
 			label: "light switch",
 			r: { x: 244, y: 28, w: 10, h: 22 },
 			stand: [249, 58],
@@ -486,10 +601,20 @@ export function createRoom(el: RoomEls) {
 		},
 	];
 	const rectOf = (o: Thing) => (o.cat ? catRect() : o.r!);
+	const present = (o: Thing) => !o.when || o.when();
+	function fillBowl() {
+		bowlFull = true;
+		eatT = 0;
+		tone("click");
+		ach("food");
+		afterEat = cat.mode === "follow" ? "follow" : "rug";
+		catGo("bowl");
+	}
 	function standOf(o: Thing): Pt {
 		if (!o.cat) return o.stand!;
 		if (cat.mode === "bed") return [113, 142];
 		if (cat.mode === "chair") return [140, 76];
+		if (cat.mode === "desk") return [146, 66];
 		return [Math.min(300, cat.x + 13), Math.max(60, cat.y)];
 	}
 	function interact(o: Thing | null = near) {
@@ -564,6 +689,33 @@ export function createRoom(el: RoomEls) {
 	/* ---------- room <-> site ---------- */
 	function enterSite(id?: string, instant?: boolean) {
 		if (ui.view !== "room" || leaving) return;
+		if (!id && !instant && cat.mode === "follow" && !luckyAsked && !ui.dialog) {
+			luckyAsked = true;
+			clearKeys();
+			target = null;
+			pending = null;
+			say(
+				[{ w: "lucky", t: "mrrp?" }, "lucky wants to come along."],
+				[
+					{
+						l: "take lucky",
+						f: () => {
+							luckyComes = true;
+							ach("ride");
+							enterSite();
+						},
+					},
+					{
+						l: "not this time",
+						f: () => {
+							catGo("rug");
+							enterSite();
+						},
+					},
+				],
+			);
+			return;
+		}
 		if (ui.dialog) closeDialog();
 		target = null;
 		pending = null;
@@ -588,6 +740,7 @@ export function createRoom(el: RoomEls) {
 		returning = false;
 		doorOpen = 0;
 		iris = 1;
+		ui.luckyOut = luckyComes && cat.mode === "follow";
 		ui.view = "site";
 		document.body.classList.remove("in-room");
 		const s = siteEl();
@@ -623,6 +776,7 @@ export function createRoom(el: RoomEls) {
 	}
 	function showRoom(anim = true, fromHistory = false) {
 		ui.view = "room";
+		ui.luckyOut = false;
 		remember("room");
 		if (!fromHistory) {
 			// undo our own "walked through the door" entry, so back/forward stay sensible
@@ -718,6 +872,13 @@ export function createRoom(el: RoomEls) {
 			}
 			return;
 		}
+		if (ui.stickers) {
+			if (k === "escape") {
+				e.preventDefault();
+				closeStickers();
+			}
+			return;
+		}
 		if (!el?.closest?.("input,textarea")) secret(k);
 		if (pcOn) {
 			if (k === "escape") {
@@ -774,13 +935,14 @@ export function createRoom(el: RoomEls) {
 		if (dir) keys[dir] = false;
 	};
 	function onPointer(e: PointerEvent) {
-		if (leaving || returning || pcOn || ui.gb) return;
+		if (leaving || returning || pcOn || ui.gb || ui.stickers) return;
 		if (ui.dialog) return dialogNext();
 		met = true;
 		const r = cv.getBoundingClientRect();
 		const gx = ((e.clientX - r.left) / r.width) * cv.width + view.cx;
 		const gy = ((e.clientY - r.top) / r.height) * cv.height + view.cy;
 		const o = things.find((o) => {
+			if (!present(o)) return false;
 			const q = rectOf(o);
 			return gx >= q.x && gx <= q.x + q.w && gy >= q.y && gy <= q.y + q.h;
 		});
@@ -986,6 +1148,54 @@ export function createRoom(el: RoomEls) {
 			} else cat.walk = 0;
 			return;
 		}
+		if (cat.mode === "zoom") {
+			const goal = zoomPath[0];
+			if (!goal) {
+				cat.mode = "rug";
+				[cat.x, cat.y] = SPOT.rug!;
+				cat.walk = 0;
+				cat.idle = 0;
+				return;
+			}
+			const dx = goal[0] - cat.x;
+			const dy = goal[1] - cat.y;
+			const d = Math.hypot(dx, dy);
+			if (d < 2) zoomPath.shift();
+			else {
+				const sp = Math.min(d, 150 * dt);
+				cat.x += (dx / d) * sp;
+				cat.y += (dy / d) * sp;
+				if (Math.abs(dx) > 0.5) cat.f = dx > 0 ? 1 : -1;
+				cat.walk += dt * 2;
+			}
+			return;
+		}
+		if (cat.mode === "shelf") {
+			shelfT += dt;
+			if (shelfT > 0.6 && fox === 0 && !foxFalling) {
+				foxFalling = true;
+				tone("click");
+			}
+			if (shelfT > 2) {
+				cat.mode = "chair";
+				[cat.x, cat.y] = SPOT.chair!;
+				cat.idle = 0;
+			}
+			return;
+		}
+		if (cat.mode === "bowl") {
+			eatT += dt;
+			cat.f = 1;
+			cat.walk = bowlFull ? 0.07 + (Math.floor(eatT * 3) % 2) * 0.07 : 0;
+			if (eatT > 5) {
+				bowlFull = false;
+				eatT = 0;
+				cat.walk = 0;
+				if (afterEat === "follow") cat.mode = "follow";
+				else catGo("rug");
+			}
+			return;
+		}
 		if (cat.mode === "walk") {
 			const dx = cat.tx - cat.x;
 			const dy = cat.ty - cat.y;
@@ -1003,7 +1213,7 @@ export function createRoom(el: RoomEls) {
 			cat.walk += dt;
 			return;
 		}
-		if (!ui.rm && cat.mode !== "chair") {
+		if (!ui.rm && lying()) {
 			cat.zt += dt;
 			if (cat.zt > 1.5) {
 				cat.zt = 0;
@@ -1018,10 +1228,57 @@ export function createRoom(el: RoomEls) {
 			}
 		}
 		cat.idle += dt;
-		if (cat.idle > 26 && !busy() && Math.hypot(p.x - cat.x, p.y - cat.y) > 60) {
+		catEvents(dt);
+		if (!PERCH.concat("rug").includes(cat.mode)) return;
+		if (
+			cat.mode !== "desk" &&
+			cat.idle > 26 &&
+			!busy() &&
+			Math.hypot(p.x - cat.x, p.y - cat.y) > 60
+		) {
 			const options = ["bed", "chair", "rug"].filter((s) => s !== cat.mode);
 			catGo(options[Math.floor(Math.random() * options.length)]!);
 		}
+	}
+	/** now and then lucky does something by itself */
+	function catEvents(dt: number) {
+		if (busy() || ui.view !== "room" || leaving || returning) return;
+		if (cat.mode === "chair" && fox === 0 && !foxFalling) {
+			knockIn -= dt;
+			if (knockIn <= 0) {
+				knockIn = 60 + Math.random() * 60;
+				cat.mode = "shelf";
+				// right of the curved monitor, so lucky is not hidden behind it
+				[cat.x, cat.y] = [167, 24];
+				cat.f = -1;
+				cat.walk = 0;
+				shelfT = 0;
+			}
+		}
+		if (!ui.rm && (cat.mode === "bed" || cat.mode === "rug")) {
+			zoomIn -= dt;
+			if (zoomIn <= 0) {
+				zoomIn = 150 + Math.random() * 150;
+				if (cat.mode === "bed") [cat.x, cat.y] = APPROACH.bed!;
+				zoomPath = [...ZOOM]
+					.sort(() => Math.random() - 0.5)
+					.slice(0, 4)
+					.concat([SPOT.rug!]);
+				cat.mode = "zoom";
+				say([
+					{ w: "lucky", t: "!!!" },
+					"lucky has the zoomies. nobody knows why. not even lucky.",
+				]);
+			}
+		}
+	}
+	function tickFox(dt: number) {
+		if (!foxFalling) return;
+		fox = ui.rm ? 1 : Math.min(1, fox + dt / 0.4);
+		if (fox < 1) return;
+		foxFalling = false;
+		if (!busy() && ui.view === "room")
+			say([{ w: "lucky", t: "*tik*" }, "there goes the minecraft fox. again."]);
 	}
 	function tickFx(dt: number) {
 		for (const q of parts) {
@@ -1096,14 +1353,32 @@ export function createRoom(el: RoomEls) {
 			p.dir === "l",
 		);
 	}
+	/** lucky's crown, once every star is found */
+	function crown(x: number, y: number) {
+		if (!allStars()) return;
+		R(ctx, x, y + 1, 5, 2, "#f2c94c");
+		R(ctx, x, y, 1, 1, "#f2c94c");
+		R(ctx, x + 2, y - 1, 1, 2, "#f2c94c");
+		R(ctx, x + 4, y, 1, 1, "#f2c94c");
+		R(ctx, x + 2, y + 1, 1, 1, "#e05a5a");
+	}
 	function drawCat() {
 		const x = Math.round(cat.x);
 		const y = Math.round(cat.y);
-		if (cat.mode === "bed" || cat.mode === "rug") {
+		if (lying()) {
 			oval(ctx, x, y, 7, 1, "rgba(0,0,0,.3)");
-			return spr(ctx, CAT_SLEEP, CP, x - 7, y - 6);
+			// a black cat on a black keyboard: a faint outline keeps lucky visible
+			if (cat.mode === "desk")
+				for (const [ox, oy] of [
+					[-1, 0],
+					[1, 0],
+					[0, -1],
+				] as const)
+					spr(ctx, CAT_SLEEP, OUTLINE, x - 7 + ox, y - 6 + oy);
+			spr(ctx, CAT_SLEEP, CP, x - 7, y - 6);
+			return crown(x - 6, y - 9);
 		}
-		oval(ctx, x, y, 5, 1, "rgba(0,0,0,.35)");
+		if (cat.mode !== "shelf") oval(ctx, x, y, 5, 1, "rgba(0,0,0,.35)");
 		spr(
 			ctx,
 			CAT_WALK[cat.walk ? Math.floor(cat.walk * 8) % 2 : 0]!,
@@ -1112,14 +1387,90 @@ export function createRoom(el: RoomEls) {
 			y - 7,
 			cat.f < 0,
 		);
+		crown(cat.f < 0 ? x - 7 : x + 2, y - 10);
+	}
+	function drawFox() {
+		// falls with gravity from the shelf onto the desk
+		const dy = Math.round(24 * fox * fox);
+		R(ctx, 151, 18 + dy, 7, 6, "#e07a35");
+		R(ctx, 156, 15 + dy, 5, 5, "#e07a35");
+		R(ctx, 156, 18 + dy, 2, 2, "#f2ede4");
+		R(ctx, 159, 16 + dy, 1, 1, "#141419");
+		R(ctx, 156, 14 + dy, 1, 1, "#c4612a");
+		R(ctx, 160, 14 + dy, 1, 1, "#c4612a");
+		R(ctx, 152, 22 + dy, 5, 2, "#f2ede4");
+	}
+	function drawDesk() {
+		/* the mug: coffee by day, an energy drink at night */
+		if (sky() === 0) {
+			R(ctx, 73, 39, 3, 6, "#2a8c5a");
+			R(ctx, 73, 39, 3, 1, "#c9d1d6");
+			R(ctx, 74, 41, 1, 2, "#9ee6b8");
+		} else {
+			R(ctx, 72, 40, 4, 5, "#e8e2d6");
+			R(ctx, 76, 41, 1, 2, "#e8e2d6");
+			R(ctx, 72, 40, 4, 1, "#5a3a22");
+			if (!ui.rm) {
+				ctx.globalAlpha = 0.45;
+				for (const i of [0, 1])
+					R(ctx, 72 + i * 2, Math.round(38 - ((t * 5 + i * 2.5) % 5)), 1, 1, "#ffffff");
+				ctx.globalAlpha = 1;
+			}
+		}
+		/* a sticker on the board for every star */
+		for (const [i, [k]] of ACHIEVEMENTS.entries()) {
+			if (!ui.got.includes(k)) continue;
+			const x = 213 + (i % 4) * 7;
+			const y = 14 + Math.floor(i / 4) * 6;
+			R(ctx, x, y, 5, 4, STICKER[i % STICKER.length]!);
+			R(ctx, x, y + 3, 5, 1, "rgba(0,0,0,.18)");
+		}
+		drawFox();
+	}
+	function drawBin() {
+		oval(ctx, 212, 58, 6, 1, "rgba(0,0,0,.3)");
+		R(ctx, 207, 46, 11, 1, "#6e7290");
+		R(ctx, 208, 47, 9, 11, "#5b5f7a");
+		R(ctx, 208, 47, 1, 11, "#6e7290");
+		R(ctx, 216, 47, 1, 11, "#44475c");
+		for (let y = 49; y < 57; y += 3) R(ctx, 210, y, 5, 1, "#4c4f66");
+		R(ctx, 209, 44, 3, 2, "#efe6d6");
+		R(ctx, 212, 43, 3, 3, "#d9cfbd");
+		R(ctx, 214, 45, 2, 1, "#efe6d6");
+	}
+	function drawBowl() {
+		oval(ctx, 245, 120, 6, 1, "rgba(0,0,0,.3)");
+		R(ctx, 240, 116, 11, 4, "#c0533a");
+		R(ctx, 241, 116, 9, 1, "#6b3a1e");
+		R(ctx, 240, 119, 11, 1, "#8a3a26");
+		if (bowlFull) {
+			R(ctx, 241, 115, 2, 1, "#b07a3a");
+			R(ctx, 244, 115, 3, 1, "#9a6a30");
+			R(ctx, 248, 115, 2, 1, "#b07a3a");
+			R(ctx, 242, 116, 7, 1, "#a06a30");
+		}
 	}
 	function drawWindow() {
 		const s = sky();
 		const g = ctx.createLinearGradient(0, 26, 0, 104);
-		g.addColorStop(0, ["#0a0f2c", "#f0a070", "#78bff0"][s]!);
-		g.addColorStop(1, ["#1c2858", "#6a5aa0", "#c4e6ff"][s]!);
+		const wet = ui.rain && s > 0;
+		g.addColorStop(0, wet ? "#7d8796" : ["#0a0f2c", "#f0a070", "#78bff0"][s]!);
+		g.addColorStop(1, wet ? "#aab3bf" : ["#1c2858", "#6a5aa0", "#c4e6ff"][s]!);
 		ctx.fillStyle = g;
 		ctx.fillRect(5, 26, 8, 78);
+		if (ui.rain) {
+			ctx.globalAlpha = 0.75;
+			for (let i = 0; i < 14; i++)
+				R(
+					ctx,
+					5 + ((i * 5) % 8),
+					26 + Math.floor((i * 23 + (ui.rm ? 0 : t * 70)) % 76),
+					1,
+					2,
+					"#c8d8ff",
+				);
+			ctx.globalAlpha = 1;
+		}
 		if (s === 0) {
 			for (const [x, y] of [
 				[6, 32],
@@ -1130,7 +1481,7 @@ export function createRoom(el: RoomEls) {
 			] as const)
 				R(ctx, x, y, 1, 1, "#ffffff");
 			R(ctx, 9, 36, 2, 2, "#f3ead0");
-		} else if (s === 2) {
+		} else if (s === 2 && !ui.rain) {
 			R(ctx, 6, 50, 5, 2, "#ffffff");
 			R(ctx, 7, 49, 3, 1, "#ffffff");
 			R(ctx, 8, 84, 4, 1, "#ffffff");
@@ -1153,14 +1504,20 @@ export function createRoom(el: RoomEls) {
 			R(ctx, 106 + i * 2, 44, 1, 1, `hsl(${h + 20},90%,60%)`);
 		}
 		R(ctx, 137, 44, 1, 1, "#5a7dff");
+		drawDesk();
 		const actors: { y: number; f: () => void }[] = [
 			{
 				y: 74,
 				f: () => {
-					if (cat.mode === "chair") spr(ctx, CAT_PEEK, CP, 116, 40);
+					if (cat.mode === "chair") {
+						spr(ctx, CAT_PEEK, CP, 116, 40);
+						crown(118, 37);
+					}
 					ctx.drawImage(art.chair, 110, 46);
 				},
 			},
+			{ y: 58, f: drawBin },
+			{ y: 120, f: drawBowl },
 			{ y: 182, f: () => ctx.drawImage(art.wardrobe, 221, 130) },
 			{ y: p.y, f: () => drawPlayer(false) },
 		];
@@ -1320,6 +1677,7 @@ export function createRoom(el: RoomEls) {
 		if (!busy() && !target && !leaving && !returning) {
 			let best = 15;
 			for (const o of things) {
+				if (!present(o)) continue;
 				const d = distRect(p.x, p.y - 2, rectOf(o));
 				if (d < best) {
 					best = d;
@@ -1373,6 +1731,7 @@ export function createRoom(el: RoomEls) {
 		else if (!busy()) step(dt);
 		if (ui.dialog) typeStep(dt);
 		updateCat(dt);
+		tickFox(dt);
 		tickFx(dt);
 		camera();
 		draw();

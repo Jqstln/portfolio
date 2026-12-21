@@ -110,18 +110,32 @@ export const LINES = {
 		"typescript · vue · nuxt · next.js · node\ntailwind · postgres · java · figma",
 	],
 	coat: ["my cap and my bag.", "for the rare occasions i go outside."],
+	board: ["my sticker board. every star you find in here ends up on it."],
+	trash: [
+		"the bin. a few crumpled-up projects in here.",
+		"they are not online anymore, but they taught me a lot.",
+	],
+	mugDay: ["coffee. my third today.", "(it is my fifth.)"],
+	mugNight: ["an energy drink. it is late, so this is fine.", "(this is not fine.)"],
+	bowl: ["lucky's bowl. empty, as always, according to lucky."],
+	bowlFull: ["lucky's bowl. still full, somehow."],
+	shelfFox: ["the minecraft fox is on the floor again.", "i wonder who did that."],
 };
 
-export const ACHIEVEMENTS: [string, string][] = [
-	["cat", "cat person"],
-	["nosy", "nosy"],
-	["led", "electrician"],
-	["sun", "let there be light"],
-	["hack", "hacker"],
-	["owl", "night owl"],
-	["call", "here, kitty"],
-	["disco", "disco"],
-	["sign", "left your mark"],
+/** [key, name, hint]: the hint shows on the sticker sheet until you have it */
+export const ACHIEVEMENTS: [string, string, string][] = [
+	["cat", "cat person", "pet lucky a few times"],
+	["nosy", "nosy", "look at everything"],
+	["led", "electrician", "every colour of the lights"],
+	["sun", "let there be light", "something with the curtains"],
+	["hack", "hacker", "the terminal knows things"],
+	["owl", "night owl", "visit very late at night"],
+	["call", "here, kitty", "call lucky by name"],
+	["disco", "disco", "a very old cheat code"],
+	["sign", "left your mark", "sign the guestbook"],
+	["dig", "digging", "look in the bin"],
+	["food", "dinner time", "fill lucky's bowl"],
+	["ride", "along for the ride", "take lucky with you"],
 ];
 
 // Shown only in development, when the PHP api is not running.
