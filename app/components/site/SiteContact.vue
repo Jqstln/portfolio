@@ -64,16 +64,16 @@ function sent() {
 </script>
 
 <template>
-	<form class="form" novalidate aria-label="Send me a message" @submit.prevent="send" @focusin="arm">
-		<div class="row">
-			<label class="field"><span>name</span><input v-model="name" name="name" autocomplete="name" maxlength="80" /></label>
-			<label class="field"><span>email</span><input v-model="email" type="email" name="email" autocomplete="email" maxlength="254" /></label>
+	<form class="mt-6 flex flex-col gap-3.5" novalidate aria-label="Send me a message" @submit.prevent="send" @focusin="arm">
+		<div class="grid grid-cols-[1fr_1fr] gap-3.5 lt-md:grid-cols-[1fr]">
+			<label class="field"><span>name</span><input v-model="name" class="field-in" name="name" autocomplete="name" maxlength="80" /></label>
+			<label class="field"><span>email</span><input v-model="email" class="field-in" type="email" name="email" autocomplete="email" maxlength="254" /></label>
 		</div>
-		<label class="field"><span>message</span><textarea v-model="message" name="message" rows="5" maxlength="4000" /></label>
+		<label class="field"><span>message</span><textarea v-model="message" class="field-in" name="message" rows="5" maxlength="4000" /></label>
 		<label class="hp" aria-hidden="true">website<input v-model="website" name="website" tabindex="-1" autocomplete="off" /></label>
-		<div class="send">
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 			<button class="btn" type="submit" :disabled="sending">{{ sending ? "sending…" : "send message" }}</button>
-			<p class="note" :class="tone" role="status">{{ hint }}</p>
+			<p class="meta" :class="tone === 'ok' ? 'text-ok' : tone === 'bad' ? 'text-bad' : ''" role="status">{{ hint }}</p>
 		</div>
 	</form>
 </template>

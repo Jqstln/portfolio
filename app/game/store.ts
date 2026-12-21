@@ -38,6 +38,8 @@ export const ui = reactive({
 	win: null as string | null,
 	gb: false,
 	clock: "--:--",
+	/** the same time as 8:20 am, for the site */
+	clock12: "--:--",
 	got: [] as string[],
 	toast: "",
 	toastOn: false,

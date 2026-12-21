@@ -11,6 +11,16 @@ const mailLink = ref<HTMLAnchorElement | null>(null);
 const copied = ref("copy");
 let io: IntersectionObserver | null = null;
 
+const NAV = [
+	{ id: "work", label: "work" },
+	{ id: "story", label: "story" },
+	{ id: "hi", label: "say hi" },
+];
+const SOCIAL = [
+	{ label: "github", href: LINKS.github },
+	{ label: "linkedin", href: LINKS.linkedin },
+	{ label: "x", href: LINKS.x },
+];
 const tags = (s: string[]) => (s.length > 3 ? [...s.slice(0, 3), `+${s.length - 3}`] : s);
 
 onMounted(() => {
@@ -66,42 +76,72 @@ function copy() {
 </script>
 
 <template>
-	<div id="site" class="site">
-		<header ref="top" class="top col">
-			<button class="back" type="button" @click="room.showRoom()">
-				<PixelCanvas class="door" kind="door" :w="9" :h="13" aria-hidden="true" /><span>back to my room</span>
+	<div id="site" class="site relative">
+		<header ref="top" class="col flex justify-between items-center gap-4 pt-5">
+			<button class="flex items-center gap-3 min-h-11 p-0 bg-transparent [border:0] text-mut font-mono text-[13px] leading-[normal] cursor-pointer hover:text-acc" type="button" @click="room.showRoom()">
+				<PixelCanvas class="w-[18px] h-[26px] flex-none [image-rendering:pixelated]" kind="door" :w="9" :h="13" aria-hidden="true" /><span>back to my room</span>
 			</button>
-			<nav aria-label="Sections"><a href="#work" @click="go">work</a><a href="#story" @click="go">story</a><a href="#hi" @click="go">say hi</a></nav>
+			<nav aria-label="Sections" class="flex gap-5 font-mono text-[13px] leading-[normal] text-mut lt-sm:hidden">
+				<a v-for="l in NAV" :key="l.id" :href="`#${l.id}`" class="py-3 hover:text-acc touch:px-2 touch:-mx-2" @click="go">{{ l.label }}</a>
+			</nav>
 		</header>
-		<button class="fab" :class="{ on: fabOn }" type="button" aria-label="Back to my room" :inert="fabOn ? undefined : true" @click="room.showRoom()">
-			<PixelCanvas class="door" kind="door" :w="9" :h="13" aria-hidden="true" />
+		<button
+			class="fixed right-5 bottom-5 z-5 w-14 h-14 grid place-items-center rounded-[18px] bg-panel edge cursor-pointer hover:border-acc [transition:opacity_0.25s,transform_0.25s,border-color_0.2s] motion-reduce:[transition:none]"
+			:class="fabOn ? 'opacity-100 [transform:none]' : 'opacity-0 [transform:translateY(8px)]'"
+			type="button"
+			aria-label="Back to my room"
+			:inert="fabOn ? undefined : true"
+			@click="room.showRoom()"
+		>
+			<PixelCanvas class="w-[18px] h-[26px] flex-none [image-rendering:pixelated]" kind="door" :w="9" :h="13" aria-hidden="true" />
 		</button>
 
 		<main class="col">
-			<section id="hello" class="hero">
-				<div class="me">
-					<PixelCanvas id="ava" kind="avatar" :w="24" :h="24" role="img" aria-label="Pixel-art Justin in a teal hoodie" />
-					<span class="bubble">that's me, probably at 1am</span>
+			<section id="hello" class="pt-16 pb-20">
+				<div class="flex items-end gap-4">
+					<PixelCanvas
+						id="ava"
+						class="w-28 h-28 flex-none rounded-[50%] shadow-[0_0_0_4px_var(--ring)] [image-rendering:pixelated]"
+						kind="avatar"
+						:w="24"
+						:h="24"
+						role="img"
+						aria-label="Pixel-art Justin in a teal hoodie"
+					/>
+					<span class="mb-[18px] px-3.5 py-2.5 rounded-[16px_16px_16px_4px] bg-panel edge text-[14px] text-mut">that's me, probably at 1am</span>
 				</div>
-				<h1 id="hi1" tabindex="-1">hey, i'm justin<span class="acc">.</span><br />i make things for the web.</h1>
-				<p class="lead">self-taught developer &amp; designer from the netherlands. i wrote my first minecraft plugin at 14 and somehow never stopped.</p>
-				<p class="mut">these days i build web apps, discord bots and anything else that scratches an itch. i care about code that's actually readable, and interfaces that don't make people squint.</p>
-				<div class="status">
-					<span><i class="dot" />open to freelance &amp; full-time</span>
-					<span>rotterdam, netherlands · {{ ui.clock }} local<template v-if="ui.temp !== null"> · {{ ui.temp }}°C</template></span>
+				<h1 id="hi1" tabindex="-1" class="mt-8 font-bold text-[clamp(40px,6vw,60px)] leading-[1.02] tracking-[-0.035em] [outline:none]">
+					hey, i'm justin<span class="text-acc">.</span><br />i make things for the web.
+				</h1>
+				<p class="mt-6 mb-0 text-[21px] leading-[1.45] font-medium">self-taught developer &amp; designer from the netherlands. i wrote my first minecraft plugin at 14 and somehow never stopped.</p>
+				<p class="mt-4 mb-0 text-[17px] leading-[1.65] text-mut">these days i build web apps, discord bots and anything else that scratches an itch. i care about code that's actually readable, and interfaces that don't make people squint.</p>
+				<div class="mt-7 flex flex-wrap gap-x-5 gap-y-2 font-mono text-[13px] leading-[normal] text-mut">
+					<span class="flex items-center gap-2"><i class="dot" />open to freelance &amp; full-time</span>
+					<span class="flex items-center gap-2">rotterdam, netherlands · {{ ui.clock12 }} local<template v-if="ui.temp !== null"> · {{ ui.temp }}°C</template></span>
 				</div>
 			</section>
 
 			<section id="work" class="sec">
 				<p class="lab">01 · work</p>
-				<h2>stuff i've made.</h2>
-				<div class="list">
-					<component :is="p.url ? 'a' : 'div'" v-for="p in PROJECTS" :key="p.name" class="proj" :href="p.url" :target="p.url && '_blank'" :rel="p.url && 'noopener'">
-						<span class="ic" aria-hidden="true">{{ p.name[0] }}</span>
-						<span class="tx">
-							<b>{{ p.name }}<template v-if="p.url"> ↗</template></b>
-							<span class="d">{{ p.desc }}</span>
-							<span class="tags"><span v-for="t in tags(p.stack)" :key="t">{{ t }}</span></span>
+				<h2 class="sec-title">stuff i've made.</h2>
+				<div class="flex flex-col gap-3">
+					<component
+						:is="p.url ? 'a' : 'div'"
+						v-for="p in PROJECTS"
+						:key="p.name"
+						class="flex gap-4 items-start p-[18px] edge rounded-[18px] bg-[rgba(29,26,22,0.6)] [transition:border-color_0.3s,transform_0.3s_cubic-bezier(0.16,1,0.3,1),background-color_0.3s] motion-reduce:[transition:none]"
+						:class="p.url && 'hover:border-acc hover:bg-panel hover:[transform:translateY(-2px)] motion-reduce:hover:[transform:none]'"
+						:href="p.url"
+						:target="p.url && '_blank'"
+						:rel="p.url && 'noopener'"
+					>
+						<span class="flex-[0_0_44px] h-11 rounded-xl grid place-items-center bg-ring text-acc font-head font-bold text-[18px] leading-[normal]" aria-hidden="true">{{ p.name[0] }}</span>
+						<span class="flex-[1_1_auto]">
+							<b class="block font-head font-semibold text-[19px] leading-[normal]">{{ p.name }}<template v-if="p.url"> ↗</template></b>
+							<span class="block mt-1 text-[15px] leading-[1.55] text-mut">{{ p.desc }}</span>
+							<span class="flex flex-wrap gap-1.5 mt-2.5 font-mono text-[13px] leading-[normal] text-chip">
+								<span v-for="t in tags(p.stack)" :key="t" class="px-2 py-0.5 edge rounded-md">{{ t }}</span>
+							</span>
 						</span>
 					</component>
 				</div>
@@ -109,55 +149,66 @@ function copy() {
 
 			<section id="story" class="sec">
 				<p class="lab">02 · so far</p>
-				<h2>how i got here.</h2>
-				<div class="tl">
-					<div v-for="e in EXPERIENCE" :key="e.title" class="ev" :class="{ now: e.now }">
-						<p class="when">{{ e.when }}</p>
-						<h3>{{ e.title }}</h3>
-						<p class="d">{{ e.desc }}</p>
+				<h2 class="sec-title">how i got here.</h2>
+				<div class="relative pl-8 flex flex-col gap-7 before:content-[''] before:absolute before:left-[5px] before:top-2 before:bottom-2 before:w-px before:bg-line">
+					<div
+						v-for="e in EXPERIENCE"
+						:key="e.title"
+						class="relative before:content-[''] before:absolute before:-left-8 before:top-1.5 before:w-[11px] before:h-[11px] before:rounded-[50%] before:border before:border-solid"
+						:class="e.now ? 'before:bg-acc before:border-acc before:shadow-[0_0_0_4px_var(--ring)]' : 'before:bg-bg before:border-mut'"
+					>
+						<p class="meta">{{ e.when }}</p>
+						<h3 class="mt-1 font-semibold text-[20px] leading-[1.25]">{{ e.title }}</h3>
+						<p class="mt-1.5 mb-0 text-[15px] leading-[1.6] text-mut">{{ e.desc }}</p>
 					</div>
 				</div>
 			</section>
 
 			<section id="tools" class="sec">
 				<p class="lab">03 · good at</p>
-				<h2>my toolbox.</h2>
-				<div class="boxes">
-					<div v-for="t in TOOLS" :key="t.k" class="box">
-						<p class="k">{{ t.k }}</p>
-						<p class="v">{{ t.v }}</p>
+				<h2 class="sec-title">my toolbox.</h2>
+				<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-3">
+					<div v-for="t in TOOLS" :key="t.k" class="p-[18px] edge rounded-[18px]">
+						<p class="meta">{{ t.k }}</p>
+						<p class="mt-2 mb-0 text-[16px]">{{ t.v }}</p>
 					</div>
 				</div>
 			</section>
 
 			<section id="off" class="sec">
 				<p class="lab">04 · off the clock</p>
-				<h2>when i'm not at my desk.</h2>
-				<p class="text">probably gaming, bothering one of my cats, or three wikipedia tabs deep into something i'll forget by tomorrow.</p>
+				<h2 class="sec-title">when i'm not at my desk.</h2>
+				<p class="m-0 text-[17px] leading-[1.65] text-mut">probably gaming, bothering one of my cats, or three wikipedia tabs deep into something i'll forget by tomorrow.</p>
 			</section>
 
 			<section id="hi" class="sec">
 				<p class="lab">05 · say hello</p>
-				<h2>the inbox is open.</h2>
-				<p class="text">got a project, a question, or just want to say hey? i read every message and reply personally.</p>
+				<h2 class="sec-title">the inbox is open.</h2>
+				<p class="m-0 text-[17px] leading-[1.65] text-mut">got a project, a question, or just want to say hey? i read every message and reply personally.</p>
 				<SiteContact />
-				<div class="cta">
-					<button v-if="!mailShown" class="btn ghost" type="button" @click="showMail">or show my email</button>
-					<span v-else class="mailbox">
-						<a ref="mailLink" :href="`mailto:${LINKS.email}`">{{ LINKS.email }}</a>
-						<button class="btn ghost" type="button" @click="copy">{{ copied }}</button>
+				<div class="mt-5 flex flex-wrap gap-x-3 gap-y-1 items-center">
+					<button v-if="!mailShown" class="btn-ghost" type="button" @click="showMail">or show my email</button>
+					<span v-else class="flex flex-wrap items-center gap-x-3.5 gap-y-2.5">
+						<a ref="mailLink" class="font-head font-semibold text-[22px] leading-[normal] text-acc" :href="`mailto:${LINKS.email}`">{{ LINKS.email }}</a>
+						<button class="btn-ghost" type="button" @click="copy">{{ copied }}</button>
 					</span>
-					<span class="links">
-						<a :href="LINKS.github" target="_blank" rel="noopener">github ↗</a>
-						<a :href="LINKS.linkedin" target="_blank" rel="noopener">linkedin ↗</a>
-						<a :href="LINKS.x" target="_blank" rel="noopener">x ↗</a>
+					<span class="flex flex-wrap gap-x-[18px] gap-y-0">
+						<a
+							v-for="l in SOCIAL"
+							:key="l.label"
+							class="py-3 text-[15px] text-mut hover:text-acc touch:px-2 touch:-mx-2"
+							:href="l.href"
+							target="_blank"
+							rel="noopener"
+							>{{ l.label }} ↗</a
+						>
 					</span>
 				</div>
 			</section>
 
-			<footer class="foot">
+			<footer class="mt-6 pt-6 pb-10 lt-md:pb-24 [border-top:1px_solid_var(--line)] flex flex-wrap justify-between gap-3 font-mono text-[13px] leading-[normal] text-mut">
 				<span>designed &amp; built by me, somewhere in the netherlands.</span>
-				<a href="#hello" @click="go">back to top ↑</a>
+				<a href="#hello" class="py-1 hover:text-acc touch:py-3" @click="go">back to top ↑</a>
 			</footer>
 		</main>
 	</div>

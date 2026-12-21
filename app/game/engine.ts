@@ -171,6 +171,7 @@ const clock = () => {
 	}
 	hour = Number(label.slice(0, 2));
 	ui.clock = label;
+	ui.clock12 = `${hour % 12 || 12}:${label.slice(3, 5)} ${hour < 12 ? "am" : "pm"}`;
 	return label;
 };
 
