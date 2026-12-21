@@ -65,11 +65,12 @@ export default defineConfig({
 			head: "var(--head)",
 			px: "var(--px)",
 		},
-		// the site's own breakpoints: lt-xs = 400px and smaller, lt-sm = 520, lt-md = 560
+		// the site's own breakpoints: lt-xs = 400px and smaller, lt-sm = 520, lt-md = 560, lt-lg = 680
 		breakpoints: {
 			xs: "401px",
 			sm: "521px",
 			md: "561px",
+			lg: "681px",
 		},
 	},
 	variants: [

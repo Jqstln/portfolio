@@ -2,11 +2,11 @@
 
 export interface Project {
 	name: string;
-	/** leave out to show the project without a link */
 	url?: string;
 	desc: string;
 	stack: string[];
 	color: string;
+	ended?: string | true;
 }
 
 export const PROJECTS: Project[] = [
@@ -17,7 +17,6 @@ export const PROJECTS: Project[] = [
 		stack: ["Next.js", "React", "Stripe", "PostgreSQL", "Tailwind"],
 		color: "#5fd38a",
 	},
-	// no links on these two: the live pages show exactly where i live
 	{
 		name: "Ferry tracker",
 		desc: "a live tracker for a car ferry near rotterdam: where it is right now and every trip it makes, from ais signals my own collector stores.",
@@ -25,17 +24,17 @@ export const PROJECTS: Project[] = [
 		color: "#5fb0d3",
 	},
 	{
-		name: "Weer",
+		name: "Weather",
 		desc: "the weather around rotterdam: knmi measurements, rain for the next two hours and a 48-hour forecast. it installs like an app.",
 		stack: ["PHP", "KNMI", "Open-Meteo", "MySQL"],
 		color: "#f5d76e",
 	},
 	{
 		name: "ARC8",
-		url: "https://arc8.fun/",
 		desc: "a discord game bot with mini-games, leaderboards and a stripe-powered premium tier.",
 		stack: ["Node.js", "Discord.js", "MariaDB", "Stripe"],
 		color: "#a98bff",
+		ended: "2026",
 	},
 	{
 		name: "OaseMC",
@@ -43,6 +42,7 @@ export const PROJECTS: Project[] = [
 		desc: "the friendliest minecraft server in nl & be. custom plugins, a bungeecord proxy and an active community.",
 		stack: ["Java", "Spigot", "MySQL", "BungeeCord"],
 		color: "#8cc76a",
+		ended: true,
 	},
 	{
 		name: "SpectrumSpark",
@@ -68,7 +68,7 @@ export const EXPERIENCE = [
 	{
 		when: "2020 — 2024",
 		title: "developer · Devolvex, LLC",
-		desc: "my first real gig, at 14. minecraft plugins in java, then bots, apis and sites. learned to never deploy on a friday.",
+		desc: "my first real gig, at 16. minecraft plugins in java, then bots, apis and sites. learned to never deploy on a friday.",
 	},
 ];
 

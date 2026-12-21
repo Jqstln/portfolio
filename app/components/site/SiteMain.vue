@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The portfolio behind the door. Server-rendered, so it also works for search engines and without the game.
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
-import { EXPERIENCE, LINKS, PROJECTS, TOOLS } from "~/game/content";
+import { EXPERIENCE, LINKS, type Project, PROJECTS, TOOLS } from "~/game/content";
 import { loadTemp, room, ui } from "~/game/store";
 
 const top = ref<HTMLElement | null>(null);
@@ -21,6 +21,7 @@ const SOCIAL = [
 	{ label: "linkedin", href: LINKS.linkedin },
 	{ label: "x", href: LINKS.x },
 ];
+const offline = (p: Project) => (p.ended === true ? "offline now" : `offline since ${p.ended}`);
 const tags = (s: string[]) => (s.length > 3 ? [...s.slice(0, 3), `+${s.length - 3}`] : s);
 
 onMounted(() => {
@@ -114,7 +115,7 @@ function copy() {
 				<h1 id="hi1" tabindex="-1" class="mt-8 font-bold text-[clamp(40px,6vw,60px)] leading-[1.02] tracking-[-0.035em] [outline:none]">
 					hey, i'm justin<span class="text-acc">.</span><br />i make things for the web.
 				</h1>
-				<p class="mt-6 mb-0 text-[21px] leading-[1.45] font-medium">self-taught developer &amp; designer from the netherlands. i wrote my first minecraft plugin at 14 and somehow never stopped.</p>
+				<p class="mt-6 mb-0 text-[21px] leading-[1.45] font-medium">self-taught developer &amp; designer from the netherlands. i wrote my first minecraft plugin at 16 and somehow never stopped.</p>
 				<p class="mt-4 mb-0 text-[17px] leading-[1.65] text-mut">these days i build web apps, discord bots and anything else that scratches an itch. i care about code that's actually readable, and interfaces that don't make people squint.</p>
 				<div class="mt-7 flex flex-wrap gap-x-5 gap-y-2 font-mono text-[13px] leading-[normal] text-mut">
 					<span class="flex items-center gap-2"><i class="dot" />open to freelance &amp; full-time</span>
@@ -125,24 +126,34 @@ function copy() {
 			<section id="work" class="sec">
 				<p class="lab">01 · work</p>
 				<h2 class="sec-title">stuff i've made.</h2>
-				<div class="flex flex-col gap-3">
+				<div class="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 lt-lg:grid-cols-[minmax(0,1fr)]">
 					<component
 						:is="p.url ? 'a' : 'div'"
 						v-for="p in PROJECTS"
 						:key="p.name"
-						class="flex gap-4 items-start p-[18px] edge rounded-[18px] bg-[rgba(29,26,22,0.6)] [transition:border-color_0.3s,transform_0.3s_cubic-bezier(0.16,1,0.3,1),background-color_0.3s] motion-reduce:[transition:none]"
+						class="flex flex-col gap-2.5 p-[18px] edge rounded-[18px] bg-[rgba(29,26,22,0.6)] [transition:border-color_0.3s,transform_0.3s_cubic-bezier(0.16,1,0.3,1),background-color_0.3s] motion-reduce:[transition:none]"
 						:class="p.url && 'hover:border-acc hover:bg-panel hover:[transform:translateY(-2px)] motion-reduce:hover:[transform:none]'"
 						:href="p.url"
 						:target="p.url && '_blank'"
 						:rel="p.url && 'noopener'"
 					>
-						<span class="flex-[0_0_44px] h-11 rounded-xl grid place-items-center bg-ring text-acc font-head font-bold text-[18px] leading-[normal]" aria-hidden="true">{{ p.name[0] }}</span>
-						<span class="flex-[1_1_auto]">
-							<b class="block font-head font-semibold text-[19px] leading-[normal]">{{ p.name }}<template v-if="p.url"> ↗</template></b>
-							<span class="block mt-1 text-[15px] leading-[1.55] text-mut">{{ p.desc }}</span>
-							<span class="flex flex-wrap gap-1.5 mt-2.5 font-mono text-[13px] leading-[normal] text-chip">
-								<span v-for="t in tags(p.stack)" :key="t" class="px-2 py-0.5 edge rounded-md">{{ t }}</span>
+						<span class="flex items-center gap-3">
+							<span
+								class="flex-[0_0_36px] h-9 rounded-[10px] grid place-items-center bg-ring font-head font-bold text-[16px] leading-[normal]"
+								:class="p.ended ? 'text-mut' : 'text-acc'"
+								aria-hidden="true"
+								>{{ p.name[0] }}</span
+							>
+							<span class="flex-[1_1_auto] flex flex-col gap-0.5">
+								<b class="font-head font-semibold text-[19px] leading-[1.25]">{{ p.name }}<template v-if="p.url"> ↗</template></b>
+								<span v-if="p.ended" class="flex items-center gap-1.5 font-mono text-[12px] leading-[normal] text-mut">
+									<i class="w-1.5 h-1.5 rounded-[50%] bg-[#6b665d]" aria-hidden="true" />{{ offline(p) }}
+								</span>
 							</span>
+						</span>
+						<span class="text-[15px] leading-[1.55] text-mut">{{ p.desc }}</span>
+						<span class="flex flex-wrap gap-1.5 mt-auto font-mono text-[13px] leading-[normal] text-chip">
+							<span v-for="t in tags(p.stack)" :key="t" class="px-2 py-0.5 edge rounded-md">{{ t }}</span>
 						</span>
 					</component>
 				</div>

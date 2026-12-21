@@ -1,17 +1,20 @@
 <script setup lang="ts">
 // The pixel desktop on the curved monitor: project folders, a readme, mail, a terminal and the trash.
 import { computed, nextTick, onMounted, ref, watch } from "vue";
-import { LINKS, PROJECTS } from "~/game/content";
+import { LINKS, type Project, PROJECTS } from "~/game/content";
 import { ach, room, ui } from "~/game/store";
 
 const icons = [
-	...PROJECTS.map((p, i) => ({ k: `p${i}`, icon: "folder", label: p.name, color: p.color })),
+	// projects that are offline get a grey folder
+	...PROJECTS.map((p, i) => ({ k: `p${i}`, icon: "folder", label: p.name, color: p.ended ? "#5b5f7a" : p.color })),
 	{ k: "readme", icon: "doc", label: "readme.txt", color: "#e8e3d6" },
 	{ k: "mail", icon: "mail", label: "mail", color: "#8fb0ff" },
 	{ k: "term", icon: "term", label: "terminal", color: "#7cf0a8" },
 	{ k: "trash", icon: "bin", label: "trash", color: "#9aa3c7" },
 ];
 const host = (u: string) => u.replace(/^https:\/\/|\/$/g, "");
+/** what's under a project's name: its site, "offline since 2024", or "personal project" */
+const where = (p: Project) => (p.ended ? (p.ended === true ? "offline now" : `offline since ${p.ended}`) : p.url ? host(p.url) : "personal project");
 const proj = computed(() => (ui.win?.startsWith("p") ? PROJECTS[Number(ui.win.slice(1))] : undefined));
 const title = computed(() => (proj.value ? proj.value.name.toLowerCase() : ui.win === "about" ? "about this pc" : ui.win === "term" ? "terminal" : ui.win === "readme" ? "readme.txt" : (ui.win ?? "")));
 
@@ -66,7 +69,7 @@ const TERM: Record<string, string> = {
 	help: "commands: whoami, ls, cat <file>, projects, contact, lucky, sudo, clear, exit",
 	whoami: "justin. self-taught developer & designer from the netherlands.",
 	ls: "projects/  readme.txt  lucky.png  portfolio_v1.zip",
-	projects: PROJECTS.map((p) => p.name.toLowerCase().padEnd(15) + (p.url ? host(p.url) : "personal project")).join("\n"),
+	projects: PROJECTS.map((p) => p.name.toLowerCase().padEnd(15) + where(p)).join("\n"),
 	contact: `${LINKS.email}\ngithub.com/Jqstln`,
 };
 const is = (c: string, word: string) => c === word || c.startsWith(`${word} `);
@@ -126,7 +129,7 @@ function run() {
 			<div class="overflow-auto pt-[18px] px-5 pb-5 short:pt-3 short:px-4 short:pb-3.5">
 				<template v-if="proj">
 					<h3 :class="h">{{ proj.name }}</h3>
-					<p :class="meta">{{ proj.url ? host(proj.url) : "personal project" }}</p>
+					<p :class="meta" class="flex items-center gap-2"><i v-if="proj.ended" class="w-2 h-2 bg-[#6b665d]" aria-hidden="true" />{{ where(proj) }}</p>
 					<p :class="para">{{ proj.desc }}</p>
 					<div class="flex flex-wrap gap-2 mt-3.5"><span v-for="s in proj.stack" :key="s" class="py-0.5 px-2 bg-[#2e281f] text-[#e2d8c6] text-[14px]">{{ s }}</span></div>
 					<div :class="acts">
