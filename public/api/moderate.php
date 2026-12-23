@@ -15,7 +15,8 @@ function page(int $status, string $title, string $text = '', ?array $form = null
     header('Content-Type: text/html; charset=utf-8');
     header('Cache-Control: no-store');
     header('X-Robots-Tag: noindex, nofollow');
-    header('Referrer-Policy: no-referrer');
+    // no "Referrer-Policy: no-referrer" here: browsers then post the button with "Origin: null", which
+    // require_same_origin() refuses. bootstrap.php sends same-origin, so the link doesn't leak to other sites either.
     header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
     $hidden = '';
     $button = '';

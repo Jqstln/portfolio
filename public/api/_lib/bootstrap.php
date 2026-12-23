@@ -172,12 +172,46 @@ function has_link(string $s): bool
 
 /* ---------- who is asking (without storing ip addresses) ---------- */
 
+/** Cloudflare's own servers, from https://www.cloudflare.com/ips/. */
+const CLOUDFLARE = [
+    '173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18', '108.162.192.0/18',
+    '190.93.240.0/20', '188.114.96.0/20', '197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15', '104.16.0.0/13',
+    '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22',
+    '2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32', '2405:8100::/32', '2a06:98c0::/29', '2c0f:f248::/32',
+];
+
+/** Is this address in one of the ranges? For '104.16.0.0/13' the first 13 bits have to be the same. */
+function ip_in(string $ip, array $ranges): bool
+{
+    $bits = static function (string $ip): string {
+        $out = '';
+        foreach (str_split((string) @inet_pton($ip)) as $byte) {
+            $out .= sprintf('%08b', ord($byte));
+        }
+        return $out;
+    };
+    $ip = $bits($ip);
+    foreach ($ranges as $range) {
+        [$net, $size] = explode('/', $range);
+        $net = $bits($net);
+        if (strlen($ip) === strlen($net) && strncmp($ip, $net, (int) $size) === 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * The site sits behind Cloudflare, so REMOTE_ADDR is one of their servers (a different one every time)
+ * and the visitor is in CF-Connecting-IP. Anyone else can make that header up, so it only counts from Cloudflare.
+ */
 function client_ip(): string
 {
-    // Only set ip_header (e.g. HTTP_CF_CONNECTING_IP) when the site really sits behind that proxy.
-    $header = (string) cfg('ip_header', '');
-    $ip = ($header !== '' && !empty($_SERVER[$header])) ? (string) $_SERVER[$header] : (string) ($_SERVER['REMOTE_ADDR'] ?? '');
-    $ip = trim(explode(',', $ip)[0]);
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+    $visitor = (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? '');
+    if (filter_var($visitor, FILTER_VALIDATE_IP) && ip_in($ip, CLOUDFLARE)) {
+        $ip = $visitor;
+    }
     return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '0.0.0.0';
 }
 

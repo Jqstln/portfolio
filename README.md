@@ -36,7 +36,7 @@ Then open http://localhost:3000. The dev server doesn't run PHP, so the counter,
 
 ## Deploying
 
-Pushing to `main` builds the site and uploads it over FTP (see `.github/workflows/ftp.yml`). Other branches only get built.
+Pushing to `main` builds the site and uploads it over FTPS (see `.github/workflows/ftp.yml`). Other branches only get built.
 
 The PHP part needs PHP 8+ with `pdo_sqlite` and `mail()`. Its settings get written by the workflow from these GitHub secrets:
 
