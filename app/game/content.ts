@@ -18,13 +18,13 @@ export const PROJECTS: Project[] = [
 		color: "#5fd38a",
 	},
 	{
-		name: "Ferry tracker",
+		name: "Ferrytracker-app",
 		desc: "a live tracker for a car ferry near rotterdam: where it is right now and every trip it makes, from ais signals my own collector stores.",
 		stack: ["PHP", "AIS", "Leaflet", "MySQL"],
 		color: "#5fb0d3",
 	},
 	{
-		name: "Weather",
+		name: "Weather-app",
 		desc: "the weather around rotterdam: knmi measurements, rain for the next two hours and a 48-hour forecast. it installs like an app.",
 		stack: ["PHP", "KNMI", "Open-Meteo", "MySQL"],
 		color: "#f5d76e",
@@ -46,10 +46,10 @@ export const PROJECTS: Project[] = [
 	},
 	{
 		name: "SpectrumSpark",
-		url: "https://spectrumspark.org/",
 		desc: "a platform for neurodiverse minds: resources, tools and a welcoming community space.",
 		stack: ["Vue.js", "Node.js", "Tailwind", "Figma"],
 		color: "#f0b46a",
+		ended: true,
 	},
 ];
 
@@ -95,7 +95,7 @@ export const LINES = {
 	],
 	shelf: [
 		"plants i somehow keep alive, tiny dutch houses and a minecraft fox.",
-		"minecraft is where it all started. i wrote my first plugin at 14 and never really stopped.",
+		"minecraft is where it all started. i wrote my first plugin at 16 and never really stopped.",
 	],
 	bed: [
 		"my bed. sage green duvet, officially lucky approved.",
